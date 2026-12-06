@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ひかりのくすり｜作品検索</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #0b1325; color: #f0f3fa; font: 1rem/1.65 system-ui, sans-serif; }
+main { max-width: 46rem; margin: auto; padding: 2rem 1.25rem 4rem; }
+header { border-bottom: 1px solid #394764; padding-bottom: 1.25rem; margin-bottom: 1.5rem; }
+h1 { font-size: clamp(1.65rem, 6vw, 2.8rem); margin: .6rem 0; }
+h2 { font-size: 1.1rem; margin: 0; }
+a { color: #9bdbff; }
+label { display: block; font-weight: bold; margin-bottom: .4rem; }
+input { width: 100%; padding: .8rem; border: 2px solid #9bdbff; border-radius: .5rem; font: inherit; }
+article { background: #15223b; border: 1px solid #394764; border-radius: .65rem; margin: .75rem 0; padding: 1rem; }
+article p { margin: .5rem 0 0; }
+.hint { color: #c4cee0; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<a href="https://mmhaic-cloud.github.io/HK-DS/">『ひかりのくすり』ポータルへ戻る</a>
+<h1>ひかりのくすり 作品検索</h1>
+<p class="hint">試作版・第16話、第19話、第20話を収録。公開記事の題名・場面見出し・本文の一部から検索できます。</p>
+</header>
+<label for="query">作品を検索</label>
+<input id="query" type="search" placeholder="例：シンガポール、知財、病棟" aria-describedby="hint" autocomplete="off">
+<p id="hint" class="hint">話数や、覚えている言葉で探せます。検索結果からnoteの記事を開けます。</p>
+<p id="status" role="status"></p>
+<div id="results"></div>
+<noscript>作品検索を使うには、ブラウザでJavaScriptを有効にしてください。</noscript>
+</main>
+<script>
+const episodes = [
+  { title: '第16話　ひとつのカプセルが、世界に届いた日', id: 'n9139f939c9cb',
+    passages: ['国際学会からの招待', 'シンガポールの会場', '廊下での小さな握手'] },
+  { title: '第19話　大学内の調整（知財、教授会、病院側との話し合い）', id: 'nb11678ceb61a',
+    passages: ['産学連携本部・知財担当との面談', '教授会 ―― 質疑応答'] },
+  { title: '第20話　最初のチームミーティング（役割分担と最初のすれ違い）', id: 'n5fcd0ac53945',
+    passages: ['研究室と病棟のあいだに、小さな“会社”の種がまかれようとしていた。', '最初の議題「どの病気から狙う？」'] }
+];
+
+const normalize = text => text.normalize('NFKC').toLowerCase();
+function search(query) {
+  const keyword = normalize(query).trim();
+  return episodes.flatMap(episode => {
+    const matches = episode.passages.filter(passage => normalize(passage).includes(keyword));
+    if (!normalize(episode.title).includes(keyword) && !matches.length) return [];
+    return [{ ...episode, snippets: keyword && matches.length ? matches : episode.passages.slice(0, 1) }];
+  });
+}
+
+const input = document.querySelector('#query');
+const status = document.querySelector('#status');
+const results = document.querySelector('#results');
+function render() {
+  const found = search(input.value);
+  status.textContent = found.length ? found.length + '件' : '該当する作品が見つかりませんでした。';
+  const cards = found.map(episode => {
+    const card = document.createElement('article');
+    const heading = document.createElement('h2');
+    const link = document.createElement('a');
+    link.href = 'https://note.com/modern_owl1687/n/' + episode.id;
+    link.textContent = episode.title;
+    heading.append(link);
+    card.append(heading);
+    for (const snippet of episode.snippets) {
+      const paragraph = document.createElement('p');
+      paragraph.textContent = snippet;
+      card.append(paragraph);
+    }
+    return card;
+  });
+  results.replaceChildren(...cards);
+}
+input.addEventListener('input', render);
+render();
+</script>
+</body>
+</html>
